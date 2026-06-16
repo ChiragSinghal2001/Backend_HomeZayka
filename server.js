@@ -4,21 +4,14 @@ const cors = require('cors');
 require('dotenv').config();
 
 const app = express();
-// app.use(cors({
-//   origin: "*",
-//   methods: ["GET", "POST", "PUT", "DELETE"],
-//   allowedHeaders: ["Content-Type", "Authorization"]
-// }));
 const corsOptions = {
-  origin: "*", 
+  origin: "*",
   credentials: true,
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"]
 };
 
-// 2. Apply CORS to all routes using the new regex syntax
-// app.use(cors(corsOptions));
-// app.options('(.*)', cors(corsOptions));
+app.use(cors(corsOptions));
 
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
@@ -35,19 +28,25 @@ app.get('/', (req, res) => {
 });
 
 // Database Connection
+const PROD_MONGO_URI = process.env.PROD_MONGO_URI;
+if (!PROD_MONGO_URI || typeof PROD_MONGO_URI !== 'string' || PROD_MONGO_URI.trim() === '') {
+  console.error('❌ Missing required environment variable: PROD_MONGO_URI');
+  console.error('Please set PROD_MONGO_URI in your .env or environment before starting the app.');
+  process.exit(1);
+}
+
 const connectDB = async () => {
   try {
-    await mongoose.connect(process.env.MONGO_URI);
+    await mongoose.connect(PROD_MONGO_URI);
     console.log('✅ MongoDB Connected Successfully');
   } catch (err) {
     console.error('❌ MongoDB Connection Failed:');
     console.error(err.message);
-    // Exit process with failure
     process.exit(1);
   }
 };
 
 connectDB();
 
-const PORT =8080;
-app.listen(PORT,() => console.log(`🚀 Server running on port ${PORT}`));
+const PORT = 8080;
+app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
